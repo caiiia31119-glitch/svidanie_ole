@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Оля, на свидание? ❤️</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #fdfcfb 0%, #e2d1c3 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 20px;
+        }
+        .card {
+            background: white;
+            padding: 40px 50px;
+            border-radius: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 550px;
+            width: 100%;
+        }
+        h1 {
+            color: #e74c6f;
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #888;
+            margin-bottom: 30px;
+            font-size: 1.1rem;
+        }
+        .emoji-big {
+            font-size: 4rem;
+            margin-bottom: 15px;
+        }
+        .options {
+            margin: 25px 0;
+            text-align: left;
+        }
+        .options label {
+            display: block;
+            margin-bottom: 15px;
+            font-weight: 600;
+            color: #333;
+        }
+        .options select, .options input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #f0e6e6;
+            border-radius: 15px;
+            font-size: 1rem;
+            outline: none;
+            transition: 0.3s;
+            margin-top: 5px;
+        }
+        .options select:focus, .options input:focus {
+            border-color: #e74c6f;
+        }
+        .buttons {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 30px;
+            position: relative;
+            flex-wrap: wrap;
+        }
+        .btn {
+            padding: 15px 40px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .btn-yes {
+            background: #e74c6f;
+            color: white;
+            box-shadow: 0 5px 20px rgba(231, 76, 111, 0.4);
+        }
+        .btn-yes:hover {
+            transform: scale(1.05);
+            background: #c0395b;
+        }
+        .btn-no {
+            background: #ecf0f1;
+            color: #555;
+            position: relative;
+        }
+        .btn-no:hover {
+            background: #d5dbdb;
+        }
+        #message {
+            margin-top: 25px;
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #2c3e50;
+            min-height: 50px;
+        }
+        .loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+        .status-icon {
+            font-size: 1rem;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div class="emoji-big">💌</div>
+    <h1>Привет, Оля!</h1>
+    <p class="subtitle">Я приглашаю тебя на свидание 🥰</p>
+
+    <div class="options">
+        <label>
+            📅 Выбери удобную дату
+            <input type="date" id="datePicker" value="2026-06-25">
+        </label>
+        <label>
+            🕐 Выбери удобное время
+            <input type="time" id="timePicker" value="18:00">
+        </label>
+        <label>
+            📍 Выбери место
+            <select id="placePicker">
+                <option value="Pasta Qusee">🍝 Pasta Qusee</option>
+                <option value="Ra'men">🍜 Ra'men</option>
+                <option value="Парк">🌳 Парк</option>
+                <option value="Кинотеатр">🎬 Кинотеатр</option>
+                <option value="Выставка">🎨 Выставка</option>
+                <option value="Твой вариант">✏️ Другое...</option>
+            </select>
+        </label>
+    </div>
+
+    <div class="buttons">
+        <button class="btn btn-yes" id="yesBtn">ДА ❤️</button>
+        <button class="btn btn-no" id="noBtn">НЕТ</button>
+    </div>
+
+    <div id="message">💖 Жду твоего ответа...</div>
+</div>
+
+<script>
+    // =====================================
+    // НАСТРОЙКИ TELEGRAM (ВАШИ ДАННЫЕ)
+    // =====================================
+    const BOT_TOKEN = '8800136502:AAEmwqX1QoiU034Y2_pVbXZjTcfWKBJFoZQ';
+    const CHAT_ID = '1677710509';
+
+    // =====================================
+    // КОД ПРИЛОЖЕНИЯ
+    // =====================================
+    const yesBtn = document.getElementById('yesBtn');
+    const noBtn = document.getElementById('noBtn');
+    const messageDiv = document.getElementById('message');
+    const datePicker = document.getElementById('datePicker');
+    const timePicker = document.getElementById('timePicker');
+    const placePicker = document.getElementById('placePicker');
+
+    // Функция отправки в Telegram
+    function sendTelegramMessage(text) {
+        const url = `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`;
+        
+        return fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                chat_id: CHAT_ID,
+                text: text,
+                parse_mode: 'HTML',
+            })
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Ошибка сети');
+            }
+            return response.json();
+        })
+        .then(data => {
+            if (!data.ok) {
+                throw new Error(data.description || 'Ошибка Telegram');
+            }
+            return data;
+        });
+    }
+
+    // Обработчик для кнопки "ДА"
+    yesBtn.addEventListener('click', function() {
+        const date = datePicker.value;
+        const time = timePicker.value;
+        let place = placePicker.value;
+
+        // Если выбрано "Другое" — спрашиваем
+        if (place === 'Твой вариант') {
+            const customPlace = prompt('Напиши своё место:', '');
+            if (customPlace && customPlace.trim() !== '') {
+                place = customPlace.trim();
+            } else {
+                place = 'загадочное место ✨';
+            }
+        }
+
+        // Форматируем дату
+        const dateObj = new Date(date + 'T00:00:00');
+        const options = { day: 'numeric', month: 'long', year: 'numeric' };
+        const formattedDate = dateObj.toLocaleDateString('ru-RU', options);
+        const formattedTime = time.slice(0, 5);
+
+        // ПОКАЗЫВАЕМ СООБЩЕНИЕ
+        messageDiv.innerHTML = `
+            🥳 Ура! Я так счастлив! <br>
+            Жду тебя <strong>${formattedDate}</strong> в <strong>${formattedTime}</strong> в <strong>${place}</strong> ❤️
+            <br><span class="status-icon">⏳ Отправляю уведомление...</span>
+        `;
+        messageDiv.style.color = '#e74c6f';
+
+        // Блокируем кнопку
+        yesBtn.classList.add('loading');
+        yesBtn.textContent = 'Отправляю...';
+
+        // Отправляем уведомление в Telegram
+        const message = `✅ <b>Оля согласилась на свидание!</b>\n\n📅 Дата: ${formattedDate}\n🕐 Время: ${formattedTime}\n📍 Место: ${place}`;
+        
+        sendTelegramMessage(message)
+            .then(() => {
+                console.log('✅ Уведомление отправлено!');
+                const statusIcon = document.querySelector('.status-icon');
+                if (statusIcon) {
+                    statusIcon.innerHTML = '✅ Уведомление отправлено!';
+                    statusIcon.style.color = 'green';
+                }
+            })
+            .catch((error) => {
+                console.warn('⚠️ Ошибка отправки:', error.message);
+                const statusIcon = document.querySelector('.status-icon');
+                if (statusIcon) {
+                    statusIcon.innerHTML = '⚠️ Уведомление не отправилось, но я всё равно рад!';
+                    statusIcon.style.color = 'orange';
+                }
+            })
+            .finally(() => {
+                setTimeout(() => {
+                    yesBtn.classList.remove('loading');
+                    yesBtn.textContent = 'ДА ❤️';
+                }, 1000);
+            });
+    });
+
+    // =====================================
+    // КНОПКА "НЕТ" УБЕГАЕТ
+    // =====================================
+    noBtn.addEventListener('mouseover', function(e) {
+        const maxX = window.innerWidth - this.offsetWidth - 50;
+        const maxY = window.innerHeight - this.offsetHeight - 50;
+        const randomX = Math.floor(Math.random() * maxX);
+        const randomY = Math.floor(Math.random() * maxY);
+
+        this.style.position = 'fixed';
+        this.style.left = randomX + 'px';
+        this.style.top = randomY + 'px';
+        this.style.transition = 'all 0.2s ease';
+        this.textContent = 'Ну пожалуйста 😢';
+    });
+
+    noBtn.addEventListener('click', function() {
+        alert('Ты не можешь нажать "НЕТ"! 😜 Попробуй поймать кнопку!');
+    });
+
+    noBtn.addEventListener('mouseleave', function() {
+        this.textContent = 'НЕТ';
+    });
+
+    console.log('✅ Бот настроен! Токен:', BOT_TOKEN);
+</script>
+
+</body>
+</html>
